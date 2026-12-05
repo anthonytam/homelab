@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - helm-release.yaml
   - icbm-1-pvc.yaml
+  - persistence.yaml
   - immich-configuration-secret.sops.yaml
   - immich-postgres-configuration-secret.sops.yaml

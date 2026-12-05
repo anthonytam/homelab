@@ -50,6 +50,14 @@ spec:
               value: "true"
               effect: "NoSchedule"
       postgres:
+        pod:
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: extensions.talos.dev/qemu-guest-agent
+                        operator: Exists
         containers:
           postgres:
             image:
@@ -58,7 +66,8 @@ spec:
             envFrom:
               - secret: immich-postgres-configuration
             env:
-              DB_STORAGE_TYPE: HDD
+              PGDATA: /var/lib/postgresql/16/docker
+              POSTGRES_INITDB_ARGS: --data-checksums
       redis:
         containers:
           redis:
@@ -143,11 +152,10 @@ spec:
                 readOnly: false
       pgdata:
         enabled: true
-        type: nfs
-        server: nfs.local.tam.land
-        path: /nfs-share/other-webapps/immich/postgres
+        type: persistentVolumeClaim
+        existingClaim: immich-postgres-data
         advancedMounts:
           postgres:
             postgres:
-              - path: /var/lib/postgresql/data
+              - path: /var/lib/postgresql
                 readOnly: false
