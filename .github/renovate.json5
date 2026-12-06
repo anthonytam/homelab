@@ -137,6 +137,12 @@
       minimumReleaseAge: '7 days',
     },
     {
+      description: 'Allow GHCR updates without release timestamps, which the Docker datasource does not provide',
+      matchDatasources: ['docker'],
+      matchPackageNames: ['ghcr.io/**'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
       description: 'Create major update PRs only after dashboard approval',
       matchUpdateTypes: ['major'],
       automerge: false,
