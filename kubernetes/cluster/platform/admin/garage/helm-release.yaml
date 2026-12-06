@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: dxflrs/garage
-              tag: v2.4.1
+              tag: v2.6.0
     service:
       s3:
         enabled: true
