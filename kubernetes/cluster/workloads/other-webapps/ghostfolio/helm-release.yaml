@@ -18,11 +18,13 @@ spec:
     controllers:
       app:
         enabled: true
+        pod:
+          terminationGracePeriodSeconds: 60
         containers:
           app:
             image:
               repository: ghostfolio/ghostfolio
-              tag: 3.75.0
+              tag: 3.103.0
             envFrom: &envFrom
               - secret: ghostfolio-configuration
       postgres:
