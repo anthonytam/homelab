@@ -32,11 +32,11 @@ spec:
         - web.enable-remote-write-receiver
       retention: "90d"
       retentionSize: "250GB"
-    startupProbe:
-      enabled: true
-      periodSeconds: 5
-      failureThreshold: 60
-      timeoutSeconds: 10
+      startupProbe:
+        enabled: true
+        periodSeconds: 5
+        failureThreshold: 60
+        timeoutSeconds: 10
     scrapeConfigs:
       kubernetes-nodes:
         relabel_configs:
