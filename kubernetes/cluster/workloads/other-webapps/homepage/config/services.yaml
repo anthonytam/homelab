@@ -285,15 +285,6 @@
         type: spoolman
         url: http://spoolman.3d-printing.svc.cluster.local:8000
 - Games:
-  - Modern Tekkit:
-      icon: minecraft.png
-      description: Modded Minecraft server
-      namespace: games
-      app: tam-land-modern-tekkit
-      podSelector: app.kubernetes.io/instance=tam-land-modern-tekkit,app.kubernetes.io/controller=minecraft
-      widget:
-        type: minecraft
-        url: udp://tam-land-modern-tekkit.games.svc.cluster.local:25565
   - iPad Kids:
       icon: minecraft.png
       description: Minecraft server
@@ -303,12 +294,6 @@
       widget:
         type: minecraft
         url: udp://ipadkids.games.svc.cluster.local:25565
-  - Factorio Tree Fiddy:
-      icon: factorio.png
-      description: Factorio server
-      namespace: games
-      app: factorio-treefiddy
-      podSelector: app=factorio-treefiddy-factorio-server-charts
   - Small Indie Bot:
       icon: mdi-robot
       description: Bot and supporting data services
