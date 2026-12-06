@@ -13,4 +13,3 @@ resources:
   - nvidia-gpu-cloud.yaml
   - prometheus-community.yaml
   - traefik.yaml
-  - zabbix-community.yaml

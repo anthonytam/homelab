@@ -9,4 +9,3 @@ resources:
   - loki
   - prometheus
   - tempo
-  - zabbix

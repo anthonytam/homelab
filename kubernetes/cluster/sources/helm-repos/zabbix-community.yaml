@@ -1,9 +1,0 @@
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: zabbix-community
-  namespace: flux-system
-spec:
-  interval: 15m
-  url: https://zabbix-community.github.io/helm-zabbix
-  timeout: 3m
