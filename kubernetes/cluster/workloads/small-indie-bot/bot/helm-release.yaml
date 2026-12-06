@@ -22,6 +22,7 @@ spec:
     controllers:
       app:
         enabled: true
+        replicas: 0
         containers:
           app:
             image:
