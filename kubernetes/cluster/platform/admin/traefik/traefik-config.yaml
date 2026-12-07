@@ -5,6 +5,13 @@ metadata:
   namespace: admin
 data:
   dynamic.yml: |
+    tls:
+      options:
+        default:
+          minVersion: VersionTLS13
+          maxVersion: VersionTLS13
+          # Keep Go's default PQ hybrid key exchange support. PQ-only
+          # curvePreferences requires Traefik v3.8.1 or later.
     http:
       middlewares:
         localOnly:
