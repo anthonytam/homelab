@@ -1,0 +1,88 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: wallos
+  namespace: other-webapps
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 1h
+  values:
+    controllers:
+      app:
+        replicas: 1
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: bellamy/wallos
+              tag: 5.13.1
+            env:
+              TZ: America/Toronto
+            probes:
+              liveness:
+                enabled: true
+                type: HTTP
+                path: /health.php
+                port: 80
+              readiness:
+                enabled: true
+                type: HTTP
+                path: /health.php
+                port: 80
+              startup:
+                enabled: true
+                type: HTTP
+                path: /health.php
+                port: 80
+                spec:
+                  failureThreshold: 30
+                  periodSeconds: 10
+    service:
+      app:
+        controller: app
+        ports:
+          http:
+            port: 80
+    ingress:
+      app:
+        enabled: true
+        className: traefik
+        hosts:
+          - host: wallos.local.tam.land
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - secretName: local-tamland-tls
+            hosts:
+              - wallos.local.tam.land
+    persistence:
+      db:
+        enabled: true
+        type: nfs
+        server: nfs.local.tam.land
+        path: /nfs-share/other-webapps/wallos/db
+        advancedMounts:
+          app:
+            app:
+              - path: /var/www/html/db
+      logos:
+        enabled: true
+        type: nfs
+        server: nfs.local.tam.land
+        path: /nfs-share/other-webapps/wallos/logos
+        advancedMounts:
+          app:
+            app:
+              - path: /var/www/html/images/uploads/logos
