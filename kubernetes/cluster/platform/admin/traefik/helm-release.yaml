@@ -17,8 +17,6 @@ spec:
   values:
     serviceAccount:
       name: traefik-app
-    image:
-      tag: v3.3.4
     ingressRoute:
       dashboard:
         enabled: true
