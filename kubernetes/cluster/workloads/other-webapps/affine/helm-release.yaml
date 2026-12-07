@@ -39,6 +39,17 @@ spec:
               tag: 0.27.4
             envFrom:
               - secret: affine-configuration
+            probes:
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /info
+                    port: 3010
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
     service:
       app:
         enabled: true
