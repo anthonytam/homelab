@@ -137,9 +137,9 @@
       minimumReleaseAge: '7 days',
     },
     {
-      description: 'Allow GHCR updates without release timestamps, which the Docker datasource does not provide',
+      description: 'Allow GHCR and LinuxServer updates without release timestamps, which the Docker datasource does not provide',
       matchDatasources: ['docker'],
-      matchPackageNames: ['ghcr.io/**'],
+      matchPackageNames: ['ghcr.io/**', 'lscr.io/linuxserver/**'],
       minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     {
