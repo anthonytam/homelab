@@ -23,7 +23,7 @@ spec:
           app:
             image:
               repository: bellamy/wallos
-              tag: 5.13.1
+              tag: 6.1.0
             env:
               TZ: America/Toronto
             probes:
