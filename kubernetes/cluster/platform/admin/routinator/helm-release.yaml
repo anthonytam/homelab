@@ -1,0 +1,163 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: routinator
+  namespace: admin
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+      interval: 1h
+  values:
+    controllers:
+      app:
+        replicas: 1
+        strategy: Recreate
+        pod:
+          automountServiceAccountToken: false
+          securityContext:
+            fsGroup: 1012
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: nlnetlabs/routinator
+              tag: v0.16.2
+            args:
+              - server
+              - --rtr
+              - 127.0.0.1:3323
+              - --http
+              - 0.0.0.0:8323
+            securityContext:
+              runAsUser: 1012
+              runAsGroup: 1012
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+            probes:
+              # First validation can take several minutes on an empty cache.
+              startup:
+                enabled: true
+                type: TCP
+                port: 8323
+                spec:
+                  periodSeconds: 10
+                  failureThreshold: 180
+              readiness:
+                enabled: true
+                type: TCP
+                port: 8323
+              liveness:
+                enabled: true
+                type: TCP
+                port: 8323
+          tailscale:
+            image:
+              repository: ghcr.io/tailscale/tailscale
+              tag: v1.106.5
+            env:
+              # HEADSCALE_URL must precede TS_EXTRA_ARGS for Kubernetes expansion.
+              - name: HEADSCALE_URL
+                valueFrom:
+                  secretKeyRef:
+                    name: routinator-headscale
+                    key: HEADSCALE_URL
+              - name: TS_AUTHKEY
+                valueFrom:
+                  secretKeyRef:
+                    name: routinator-headscale
+                    key: HEADSCALE_TOKEN
+              - name: TS_EXTRA_ARGS
+                value: --login-server=$(HEADSCALE_URL) --accept-routes=false
+              - name: TS_HOSTNAME
+                value: routinator-tl
+              - name: TS_USERSPACE
+                value: "true"
+              - name: TS_ACCEPT_DNS
+                value: "false"
+              - name: TS_AUTH_ONCE
+                value: "true"
+              - name: TS_KUBE_SECRET
+                value: ""
+              - name: TS_STATE_DIR
+                value: /var/lib/tailscale
+              - name: TS_SERVE_CONFIG
+                value: /etc/tailscale/serve.json
+              - name: TS_ENABLE_HEALTH_CHECK
+                value: "true"
+              - name: TS_LOCAL_ADDR_PORT
+                value: 0.0.0.0:9002
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: [ALL]
+            resources:
+              requests:
+                cpu: 25m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            probes:
+              readiness:
+                enabled: true
+                type: HTTP
+                path: /readyz
+                port: 9002
+    service:
+      app:
+        controller: app
+        ports:
+          http:
+            port: 8323
+    configMaps:
+      tailscale:
+        data:
+          serve.json: |
+            {
+              "TCP": {
+                "3323": { "TCPForward": "127.0.0.1:3323" }
+              }
+            }
+    persistence:
+      cache:
+        type: persistentVolumeClaim
+        storageClass: proxmox-data-ssd-array
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        advancedMounts:
+          app:
+            app:
+              - path: /home/routinator/.rpki-cache
+      tailscale-state:
+        type: persistentVolumeClaim
+        storageClass: proxmox-data-ssd-array
+        accessMode: ReadWriteOnce
+        size: 1Gi
+        advancedMounts:
+          app:
+            tailscale:
+              - path: /var/lib/tailscale
+      tailscale-config:
+        type: configMap
+        identifier: tailscale
+        advancedMounts:
+          app:
+            tailscale:
+              - path: /etc/tailscale
+                readOnly: true
