@@ -46,7 +46,7 @@ spec:
           ai:
             image:
               repository: clusterzx/paperless-ai
-              tag: 4.9.1
+              tag: 4.9.3
             envFrom: *envFrom
     service:
       app:
