@@ -44,7 +44,7 @@ spec:
           influxdb:
             image:
               repository: influxdb
-              tag: 2.10.1
+              tag: 2.10.3
     service:
       postgres:
         enabled: true
