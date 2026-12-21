@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/volttech21/reostream
-              tag: 0.2.21
+              tag: 0.2.22
             probes:
               liveness:
                 enabled: true
