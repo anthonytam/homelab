@@ -6,7 +6,7 @@ metadata:
 spec:
   interval: 1h
   ref:
-    tag: v0.0.38
+    tag: v0.0.39
   timeout: 60s
   url: https://github.com/rancher/local-path-provisioner
   ignore: |
