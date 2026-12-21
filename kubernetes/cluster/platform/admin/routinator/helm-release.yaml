@@ -70,7 +70,7 @@ spec:
           tailscale:
             image:
               repository: ghcr.io/tailscale/tailscale
-              tag: v1.106.5
+              tag: v1.106.6
             env:
               # HEADSCALE_URL must precede TS_EXTRA_ARGS for Kubernetes expansion.
               - name: HEADSCALE_URL
