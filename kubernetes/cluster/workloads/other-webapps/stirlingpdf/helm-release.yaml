@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: frooodle/s-pdf
-              tag: 3.5.0
+              tag: 3.6.1
     service:
       app:
         enabled: true
