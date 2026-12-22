@@ -64,11 +64,11 @@ spec:
           postgres:
             image:
               repository: ghcr.io/immich-app/postgres
-              tag: 16-vectorchord0.4.3-pgvectors0.2.0
+              tag: 19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
             envFrom:
               - secret: immich-postgres-configuration
             env:
-              PGDATA: /var/lib/postgresql/16/docker
+              PGDATA: /var/lib/postgresql/19/docker
               POSTGRES_INITDB_ARGS: --data-checksums
       redis:
         containers:
