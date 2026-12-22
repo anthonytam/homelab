@@ -21,7 +21,9 @@ spec:
           app:
             image:
               repository: ghcr.io/immich-app/immich-server
-              tag: v3.4.3
+              tag: v4.0.1
+            env:
+              IMMICH_MEDIA_LOCATION: /usr/src/app/upload
             envFrom: &envFrom
               - secret: immich-configuration
       machine-learning:
@@ -29,14 +31,14 @@ spec:
           machine-learning:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.4.3
+              tag: v4.0.1
             envFrom: *envFrom
       machine-learning-cuda:
         containers:
           machine-learning-cuda:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.4.3-cuda
+              tag: v4.0.1-cuda
             env:
               NVIDIA_VISIBLE_DEVICES: all
             envFrom: *envFrom
@@ -159,3 +161,11 @@ spec:
             postgres:
               - path: /var/lib/postgresql
                 readOnly: false
+
+      server-cache:
+        enabled: true
+        type: emptyDir
+        advancedMounts:
+          app:
+            app:
+              - path: /cache
