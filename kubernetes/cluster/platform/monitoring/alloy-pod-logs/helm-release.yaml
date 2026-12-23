@@ -5,6 +5,9 @@ metadata:
   namespace: monitoring
 spec:
   interval: 1h
+  upgrade:
+    # Allow the nine-node DaemonSet to finish cold image pulls and rolling updates.
+    timeout: 15m
   chart:
     spec:
       chart: alloy
