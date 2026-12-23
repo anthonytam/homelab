@@ -25,7 +25,7 @@ spec:
           app:
             image:
               repository: ghcr.io/anthonytam/bitcoind
-              tag: v30.2
+              tag: v32.2
             probes:
               liveness:
                 enabled: false
