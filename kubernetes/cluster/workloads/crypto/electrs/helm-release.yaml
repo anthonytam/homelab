@@ -16,6 +16,9 @@ spec:
       interval: 1h
   values:
     defaultPodOptions:
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
       imagePullSecrets:
         - name: ghcr-image-pull-secret
     controllers:
@@ -65,9 +68,12 @@ spec:
     persistence:
       database:
         enabled: true
-        type: nfs
-        server: nfs.local.tam.land
-        path: /nfs-share/crypto/electrs
+        type: persistentVolumeClaim
+        forceRename: electrs-database
+        storageClass: proxmox-data-ssd-array
+        accessMode: ReadWriteOnce
+        size: 250Gi
+        retain: true
         advancedMounts:
           app:
             app:
