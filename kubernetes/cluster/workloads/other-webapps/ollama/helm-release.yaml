@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ollama/ollama
-              tag: 0.40.25
+              tag: 0.40.22
             env:
               NVIDIA_VISIBLE_DEVICES: all
               OLLAMA_KEEP_ALIVE: 24h
