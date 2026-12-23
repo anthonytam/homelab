@@ -73,5 +73,16 @@ data:
         "device_type": "hp_procurve",
         "source": "snmp",
         "enabled": "true"
+      },
+      {
+        "name": "dell-s4810",
+        "address": "10.200.200.202:161",
+        "auth": "dell_s4810_v3",
+        "module": "system,if_mib",
+        "walk_params": "appliances",
+        "host": "10.200.200.202",
+        "device_type": "dell_os9",
+        "source": "snmp",
+        "enabled": "true"
       }
     ]
