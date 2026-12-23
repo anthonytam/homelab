@@ -2,6 +2,16 @@ name: build-upstream-release-images
 
 on:
   workflow_dispatch:
+    inputs:
+      image:
+        description: Image to build
+        type: choice
+        options: [all, bitcoind, electrs]
+        default: all
+      release_tag:
+        description: Optional upstream tag to backfill (select one image)
+        type: string
+        default: ""
   schedule:
     - cron: "17 3 * * *"
 
@@ -17,46 +27,94 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - name: Select images
+        id: select
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const inputs = context.payload.inputs || {};
+            const image = inputs.image || "all";
+            if (inputs.release_tag && image === "all") {
+              throw new Error("Select one image when providing release_tag");
+            }
+            const images = [
+              { id: "bitcoind", image_name: "bitcoind", dockerfile: "docker/containers/bitcoin-core/Dockerfile", context: "docker/containers/bitcoin-core", upstream_owner: "bitcoin", upstream_repo: "bitcoin" },
+              { id: "electrs", image_name: "electrs", dockerfile: "docker/containers/electrs/Dockerfile", context: "docker/containers/electrs", upstream_owner: "romanz", upstream_repo: "electrs" }
+            ];
+            const include = images.filter(item => image === "all" || item.id === image);
+            if (!include.length) throw new Error("Unknown image selection");
+            core.setOutput("matrix", JSON.stringify({ include }));
+
   build:
+    needs: select
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - id: bitcoind
-            image_name: bitcoind
-            dockerfile: docker/containers/bitcoin-core/Dockerfile
-            context: docker/containers/bitcoin-core
-            upstream_owner: bitcoin
-            upstream_repo: bitcoin
-          - id: electrs
-            image_name: electrs
-            dockerfile: docker/containers/electrs/Dockerfile
-            context: docker/containers/electrs
-            upstream_owner: romanz
-            upstream_repo: electrs
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Get latest upstream release tag
+      - name: Resolve upstream release tag
         id: upstream
         uses: actions/github-script@v7
+        env:
+          IMAGE_ID: ${{ matrix.id }}
+          IMAGE_NAME: ${{ matrix.image_name }}
+          UPSTREAM_OWNER: ${{ matrix.upstream_owner }}
+          UPSTREAM_REPO: ${{ matrix.upstream_repo }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
         with:
           script: |
-            const owner = `${{ matrix.upstream_owner }}`;
-            const repo  = `${{ matrix.upstream_repo }}`;
-
-            const rel = await github.rest.repos.getLatestRelease({ owner, repo });
-            const tag = rel.data.tag_name;
-            const version = tag.startsWith("v") ? tag.slice(1) : tag;
-
-            core.info(`[${{ matrix.id }}] Upstream release tag: ${tag}`);
-            core.info(`[${{ matrix.id }}] Build VERSION arg: ${version}`);
-
+            const owner = process.env.UPSTREAM_OWNER;
+            const repo = process.env.UPSTREAM_REPO;
+            const requested = process.env.REQUESTED_TAG.trim();
+            let latest, tag;
+            if (process.env.IMAGE_ID === "bitcoind") {
+              // GitHub releases omit some published Bitcoin Core releases.
+              const response = await fetch("https://bitcoincore.org/bin/");
+              if (!response.ok) throw new Error(`Release index HTTP ${response.status}`);
+              const html = await response.text();
+              const versions = [...html.matchAll(/href="bitcoin-core-(\d+\.\d+(?:\.\d+)?)\/"/g)]
+                .map(match => match[1]);
+              const compare = (a, b) => {
+                const aa = a.split(".").map(Number), bb = b.split(".").map(Number);
+                for (let i = 0; i < Math.max(aa.length, bb.length); i++) {
+                  const delta = (aa[i] || 0) - (bb[i] || 0);
+                  if (delta) return delta;
+                }
+                return 0;
+              };
+              versions.sort(compare);
+              if (!versions.length) throw new Error("No stable Bitcoin Core releases found");
+              latest = `v${versions.at(-1)}`;
+              tag = requested || latest;
+              if (!versions.some(version => `v${version}` === tag)) {
+                throw new Error(`Not a published stable Bitcoin Core release: ${tag}`);
+              }
+              await github.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
+            } else {
+              latest = (await github.rest.repos.getLatestRelease({ owner, repo })).data.tag_name;
+              tag = requested || latest;
+              const release = (await github.rest.repos.getReleaseByTag({ owner, repo, tag })).data;
+              if (release.draft || release.prerelease) throw new Error("Stable releases only");
+            }
+            if (!/^v?\d+\.\d+(?:\.\d+)?$/.test(tag)) throw new Error("Invalid release tag");
+            // Bitcoin clones the git tag; electrs constructs its own v-prefixed URL.
+            const version = process.env.IMAGE_ID === "bitcoind" ? tag : tag.replace(/^v/, "");
+            const image = `ghcr.io/${context.repo.owner.toLowerCase()}/${process.env.IMAGE_NAME}`;
+            const tags = [`${image}:${tag}`];
+            if (tag === latest) tags.push(`${image}:latest`);
+            core.info(`Upstream tag: ${tag}; build VERSION: ${version}; latest stable: ${latest}`);
             core.setOutput("tag", tag);
             core.setOutput("version", version);
+            core.setOutput("tags", tags.join("\n"));
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -88,19 +146,44 @@ jobs:
         if: steps.exists.outputs.exists != 'true'
         uses: docker/setup-buildx-action@v3
 
-      - name: Build and push
+      - name: Build image
         if: steps.exists.outputs.exists != 'true'
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
-          push: true
+          load: true
+          push: false
           build-args: |
             VERSION=${{ steps.upstream.outputs.version }}
             UID=10001
             GID=10001
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/${{ matrix.image_name }}:${{ steps.upstream.outputs.tag }}
-            ghcr.io/${{ github.repository_owner }}/${{ matrix.image_name }}:latest
+          tags: ${{ steps.upstream.outputs.tags }}
           cache-from: type=gha,scope=${{ matrix.id }}
           cache-to: type=gha,mode=max,scope=${{ matrix.id }}
+
+      - name: Check runtime version
+        if: steps.exists.outputs.exists != 'true'
+        shell: bash
+        env:
+          IMAGE_TAGS: ${{ steps.upstream.outputs.tags }}
+          IMAGE_ID: ${{ matrix.id }}
+          EXPECTED_VERSION: ${{ steps.upstream.outputs.tag }}
+        run: |
+          set -euo pipefail
+          IMAGE="${IMAGE_TAGS%%$'\n'*}"
+          VERSION_OUTPUT="$(docker run --rm --entrypoint "/app/${IMAGE_ID}" "$IMAGE" --version)"
+          echo "$VERSION_OUTPUT"
+          FIRST_LINE="${VERSION_OUTPUT%%$'\n'*}"
+          [[ "$FIRST_LINE" == *"${EXPECTED_VERSION#v}"* ]]
+
+      - name: Push checked image tags
+        if: steps.exists.outputs.exists != 'true'
+        shell: bash
+        env:
+          IMAGE_TAGS: ${{ steps.upstream.outputs.tags }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r IMAGE; do
+            docker push "$IMAGE"
+          done <<< "$IMAGE_TAGS"
