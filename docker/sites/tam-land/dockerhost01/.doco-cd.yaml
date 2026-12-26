@@ -1,0 +1,3 @@
+# yaml-language-server: $schema=https://doco.cd/v0.145/schemas/deploy.schema.json
+name: netbootxyz
+working_dir: docker/sites/tam-land/dockerhost01/netbootxyz

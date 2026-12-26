@@ -1,0 +1,14 @@
+name: doco-cd
+services:
+  doco-cd:
+    image: ghcr.io/kimdre/doco-cd:0.145.1
+    restart: unless-stopped
+    environment:
+      DEPLOY_CONFIG_BASE_DIR: docker/sites/${SITE:?Set SITE}/${DOCKER_HOST_NAME:?Set DOCKER_HOST_NAME}
+      POLL_CONFIG: |
+        - url: https://github.com/anthonytam/homelab.git
+          reference: main
+          interval: 5m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /docker/doco-cd/data:/data

@@ -17,6 +17,8 @@
   rebaseWhen: 'conflicted',
   includePaths: [
     'kubernetes/cluster/**',
+    'docker/sites/**',
+    'docker/bootstrap/docker-compose.yaml',
   ],
   'helm-values': {
     managerFilePatterns: [
@@ -37,6 +39,12 @@
     ],
   },
   packageRules: [
+    {
+      description: 'Track netboot.xyz image rebuilds as well as upstream releases',
+      matchManagers: ['docker-compose'],
+      matchPackageNames: ['ghcr.io/netbootxyz/netbootxyz'],
+      versioning: 'regex:^(?<major>[0-9]+)[.](?<minor>[0-9]+)[.](?<patch>[0-9]+)-nbxyz(?<build>[0-9]+)$',
+    },
     {
       matchDatasources: [
         'helm',
@@ -147,6 +155,11 @@
       matchUpdateTypes: ['major'],
       automerge: false,
       dependencyDashboardApproval: true,
+    },
+    {
+      description: 'Review Docker host bootstrap upgrades before manual rollout',
+      matchFileNames: ['docker/bootstrap/docker-compose.yaml'],
+      automerge: false,
     },
     {
       description: 'Review Immich images together, including its database image',
