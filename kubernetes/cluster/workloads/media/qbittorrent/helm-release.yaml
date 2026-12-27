@@ -42,7 +42,7 @@ spec:
           app:
             image:
               repository: lscr.io/linuxserver/qbittorrent
-              tag: 5.3.1
+              tag: 5.3.2
             env:
               PUID: 568
               PGID: 568
