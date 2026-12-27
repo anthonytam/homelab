@@ -59,6 +59,51 @@ services:
       target: /home-movies
       bind:
         create_host_path: false
+  plex:
+    image: lscr.io/linuxserver/plex:1.43.6.11212-fa660d0cd-ls339
+    container_name: plex
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - capabilities:
+            - gpu
+            - compute
+            - utility
+            - video
+            driver: nvidia
+            count: all
+    environment:
+      PGID: '1002'
+      PUID: '1002'
+      TZ: America/Toronto
+      VERSION: docker
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.plex.entrypoints: websecure
+      traefik.http.routers.plex.rule: Host(`plex.dads.tam.land`)
+      traefik.http.routers.plex.tls.certresolver: letsencrypt
+      traefik.http.services.plex.loadbalancer.server.port: '32400'
+    logging: *logging
+    networks:
+    - homelab
+    volumes:
+    - type: bind
+      source: /docker/stacks/media/plex/config
+      target: /config
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/f
+      target: /media
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/e/Home Movies
+      target: /home-movies
+      bind:
+        create_host_path: false
 networks:
   homelab:
     external: true
