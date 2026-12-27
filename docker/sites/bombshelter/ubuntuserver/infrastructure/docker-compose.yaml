@@ -74,7 +74,7 @@ services:
     env_file:
     - ./traefik.sops.env
   newt:
-    image: fosrl/newt:1.11
+    image: fosrl/newt:1.22
     container_name: newt
     restart: unless-stopped
     logging: *logging
