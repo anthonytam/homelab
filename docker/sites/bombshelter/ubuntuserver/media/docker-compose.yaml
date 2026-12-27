@@ -1,0 +1,64 @@
+name: media
+services:
+  jellyfin:
+    image: ghcr.io/jellyfin/jellyfin:10.11.11
+    container_name: jellyfin
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - capabilities:
+            - gpu
+            - compute
+            - utility
+            - video
+            driver: nvidia
+            count: all
+    environment:
+      JELLYFIN_PublishedServerUrl: https://jellyfin.dads.tam.land
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.jellyfin.entrypoints: websecure
+      traefik.http.routers.jellyfin.rule: Host(`jellyfin.dads.tam.land`)
+      traefik.http.routers.jellyfin.tls.certresolver: letsencrypt
+      traefik.http.services.jellyfin.loadbalancer.server.port: '8096'
+    logging: &logging
+      driver: syslog
+      options:
+        cache-compress: 'true'
+        cache-disabled: 'false'
+        cache-max-file: '3'
+        cache-max-size: 10m
+        max-buffer-size: 4m
+        mode: non-blocking
+        syslog-address: unixgram:///var/lib/docker-apps/dev/log
+        syslog-format: rfc5424micro
+        tag: apps-{{.Name}}
+    networks:
+    - homelab
+    user: 1002:1002
+    volumes:
+    - type: bind
+      source: /docker/stacks/media/jellyfin/config
+      target: /config
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/media/jellyfin/cache
+      target: /cache
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/f
+      target: /media
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/e/Home Movies
+      target: /home-movies
+      bind:
+        create_host_path: false
+networks:
+  homelab:
+    external: true
