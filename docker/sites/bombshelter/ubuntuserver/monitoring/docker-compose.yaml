@@ -74,7 +74,7 @@ services:
       bind:
         create_host_path: false
   alloy:
-    image: grafana/alloy:v1.16.3
+    image: grafana/alloy:v1.23.0
     container_name: alloy-forwarder
     restart: unless-stopped
     cap_drop:
