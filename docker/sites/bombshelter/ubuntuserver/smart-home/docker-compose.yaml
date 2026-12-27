@@ -1,0 +1,123 @@
+name: smart-home
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.22
+    container_name: mosquitto
+    restart: unless-stopped
+    logging: &logging
+      driver: syslog
+      options:
+        cache-compress: 'true'
+        cache-disabled: 'false'
+        cache-max-file: '3'
+        cache-max-size: 10m
+        max-buffer-size: 4m
+        mode: non-blocking
+        syslog-address: unixgram:///var/lib/docker-apps/dev/log
+        syslog-format: rfc5424micro
+        tag: apps-{{.Name}}
+    network_mode: host
+    volumes:
+    - type: bind
+      source: /docker/stacks/smart-home/mosquitto/config
+      target: /mosquitto/config
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/smart-home/mosquitto/data
+      target: /mosquitto/data
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/smart-home/mosquitto/log
+      target: /mosquitto/log
+      bind:
+        create_host_path: false
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3
+    container_name: homeassistant
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+    logging: *logging
+    network_mode: host
+    privileged: true
+    volumes:
+    - type: bind
+      source: /docker/stacks/smart-home/homeassistant/config
+      target: /config
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /etc/localtime
+      target: /etc/localtime
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /run/dbus
+      target: /run/dbus
+      read_only: true
+      bind:
+        create_host_path: false
+  frigate:
+    image: ghcr.io/blakeblackshear/frigate:0.18.4-tensorrt
+    container_name: frigate
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - capabilities:
+            - gpu
+            - compute
+            - utility
+            - video
+            driver: nvidia
+            count: all
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: all
+      NVIDIA_VISIBLE_DEVICES: all
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.frigate.entrypoints: websecure
+      traefik.http.routers.frigate.rule: Host(`frigate.dads.tam.land`)
+      traefik.http.routers.frigate.tls.certresolver: letsencrypt
+      traefik.http.services.frigate.loadbalancer.server.port: '5000'
+    logging: *logging
+    networks:
+    - homelab
+    shm_size: '1073741824'
+    stop_grace_period: 30s
+    volumes:
+    - type: bind
+      source: /etc/localtime
+      target: /etc/localtime
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/smart-home/frigate/config
+      target: /config
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /frigate_storage
+      target: /media/frigate
+      bind:
+        create_host_path: false
+    - type: tmpfs
+      target: /tmp/cache
+      tmpfs:
+        size: '1000000000'
+    ports:
+    - mode: ingress
+      target: 8554
+      published: '8554'
+      protocol: tcp
+    env_file:
+    - ./frigate.sops.env
+networks:
+  homelab:
+    external: true
