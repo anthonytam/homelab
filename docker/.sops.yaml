@@ -1,0 +1,3 @@
+creation_rules:
+  - path_regex: '^sites/oracle/edgin-tam-land/.*\.sops\.(env|yaml|json)$'
+    age: age1gh3yzxq7ly72tp6clj0962e884lpyvpms6y7g783zqjphq6gfpfqtc6qmy

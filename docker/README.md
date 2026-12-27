@@ -4,7 +4,7 @@ Each host runs one Doco-CD agent. It polls the public homelab repository on
 `main` every five minutes. The host's settings select
 `docker/sites/<site>/<host>/.doco-cd.yaml`. Each YAML document in that file
 declares one Compose project with a repository-relative `working_dir`.
-Only listed projects are deployed. Other hosts and Kubernetes use separate paths.
+Hosts can also opt into discovery of stacks under their own directory. Other hosts and Kubernetes use separate paths.
 
 ## Filesystem standard
 
@@ -76,9 +76,55 @@ After the first successful poll, verify the UI at
 `http://dockerhost01:3000`, the asset server on port 80 and a PXE boot from
 the intended network. DHCP settings are managed separately.
 
+## First install on oracle / edgin-tam-land
+
+After these files reach GitHub's main branch, run the following on the host
+with Docker Compose, curl and age installed. Keep the existing private key at
+`/docker/doco-cd/secrets/age.key` with root ownership and mode 0600. The key
+and the agent's data directory can expose secrets. Protect their backups.
+
+```sh
+(
+  set -eu
+  sudo install -d -m 0700 /docker/doco-cd/secrets /docker/doco-cd/data
+  cd /docker/doco-cd
+  test "$(sudo age-keygen -y secrets/age.key)" = "age1gh3yzxq7ly72tp6clj0962e884lpyvpms6y7g783zqjphq6gfpfqtc6qmy"
+  base=https://raw.githubusercontent.com/anthonytam/homelab/main/docker
+  for file in docker-compose.yaml docker-compose.sops.yaml; do
+    sudo curl -fsSL "$base/bootstrap/$file" -o "$file"
+  done
+  sudo curl -fsSL "$base/sites/oracle/edgin-tam-land/bootstrap.env" -o .env
+  sudo docker compose config --quiet
+  sudo docker compose up -d
+  sudo docker compose logs --tail=100 doco-cd
+)
+```
+
+The local `.env` selects the optional SOPS override. Hosts using only the base
+Compose file need no key. This host discovers projects in subdirectories of
+`docker/sites/oracle/edgin-tam-land/`. Adding a stack's `docker-compose.yaml`
+there enables deployment. Removing the directory does not stop the stack.
+
+### Editing encrypted files
+
+Run SOPS from `docker/` so it finds `.sops.yaml`. Keep secrets in a separate
+`secrets.sops.env` referenced by the stack's `env_file`. The rule also covers
+`.sops.yaml` and `.sops.json` files under this host. Only the supplied host
+recipient can decrypt. Back up the private key securely. To edit existing
+files on a workstation, add a separate administrator recipient and run
+`sops updatekeys` on each file where the original key is available.
+
+```sh
+cd docker
+sops edit sites/oracle/edgin-tam-land/STACK/secrets.sops.env
+```
+
+Replace `STACK` with the project directory. Check the staged diff for plaintext
+before committing. Never commit the private key or a decrypted file.
+
 ## Rollouts
 
-- Add a stack by creating its directory with `docker-compose.yaml` and appending a YAML document separated
+- For hosts with explicit project lists, add a stack by creating its directory with `docker-compose.yaml` and appending a YAML document separated
   by `---` to the host's `.doco-cd.yaml`. Set a unique `name` and `working_dir`.
   For a new host, create its own file and change both identity values at install.
 - Renovate tracks stack images under `docker/sites/`. Check the agent logs and

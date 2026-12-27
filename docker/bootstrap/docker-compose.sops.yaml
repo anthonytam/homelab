@@ -1,0 +1,10 @@
+services:
+  doco-cd:
+    environment:
+      SOPS_AGE_KEY_FILE: /run/secrets/sops_age_key
+    secrets:
+      - sops_age_key
+
+secrets:
+  sops_age_key:
+    file: ./secrets/age.key
