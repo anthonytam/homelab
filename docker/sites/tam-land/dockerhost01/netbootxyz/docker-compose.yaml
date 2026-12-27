@@ -1,7 +1,7 @@
 name: netbootxyz
 services:
   netbootxyz:
-    image: ghcr.io/netbootxyz/netbootxyz:0.7.5-nbxyz6
+    image: ghcr.io/netbootxyz/netbootxyz:0.7.6-nbxyz30
     container_name: netbootxyz
     environment:
       NGINX_PORT: "80"
