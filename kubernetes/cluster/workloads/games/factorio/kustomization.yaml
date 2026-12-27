@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: games
+resources:
+  - factorio-secret.sops.yaml
+  - persistence.yaml
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  - name: factorio-setup
+    files:
+      - setup.sh
+      - mods.lock
+      - server-whitelist.json
+      - server-adminlist.json
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+images:
+  - name: factoriotools/factorio
+    newTag: 2.1.28

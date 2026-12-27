@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: factorio
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: factorio
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: factorio
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 845
+        runAsGroup: 845
+        fsGroup: 845
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: setup
+          image: factoriotools/factorio
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          command: ["/bin/bash", "/setup/setup.sh"]
+          volumeMounts:
+            - name: data
+              mountPath: /factorio
+            - name: setup
+              mountPath: /setup
+              readOnly: true
+            - name: account
+              mountPath: /account
+              readOnly: true
+      containers:
+        - name: factorio
+          image: factoriotools/factorio
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: DLC_SPACE_AGE
+              value: "false"
+            - name: SAVE_NAME
+              value: krastorio
+            - name: LOAD_LATEST_SAVE
+              value: "true"
+          ports:
+            - name: game
+              containerPort: 34197
+              protocol: UDP
+          readinessProbe:
+            exec:
+              command: ["/docker-healthcheck.sh"]
+            periodSeconds: 15
+            timeoutSeconds: 7
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /factorio
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: factorio-data
+        - name: setup
+          configMap:
+            name: factorio-setup
+        - name: account
+          secret:
+            secretName: factorio-sops-secret
