@@ -15,7 +15,7 @@ services:
       retries: 15
 
   gerbil:
-    image: fosrl/gerbil:1.6.0
+    image: fosrl/gerbil:1.6.1
     container_name: gerbil
     restart: unless-stopped
     depends_on:
