@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=https://doco.cd/v0.145/schemas/deploy.schema.json
 name: ubuntuserver
 working_dir: docker/sites/bombshelter/ubuntuserver
+# GPU initialization and camera startup can exceed three minutes on a cold boot.
+timeout: 10m
 auto_discovery:
   enabled: true
   delete: false
