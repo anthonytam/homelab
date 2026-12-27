@@ -1,7 +1,7 @@
 name: smart-home
 services:
   mosquitto:
-    image: eclipse-mosquitto:2.0.22
+    image: eclipse-mosquitto:2.0.23
     container_name: mosquitto
     restart: unless-stopped
     logging: &logging
