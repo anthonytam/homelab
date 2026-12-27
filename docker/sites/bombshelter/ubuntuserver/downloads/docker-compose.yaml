@@ -1,0 +1,234 @@
+name: downloads
+services:
+  gluetun:
+    image: qmcgaw/gluetun@sha256:d050761dc637462336d2eaf1e3e1b3edbe14f6c7c027236e9fa6d4d68d882591
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+    - NET_ADMIN
+    devices:
+    - source: /dev/net/tun
+      target: /dev/net/tun
+      permissions: rwm
+    environment:
+      TZ: America/Toronto
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.prowlarr.entrypoints: websecure
+      traefik.http.routers.prowlarr.rule: Host(`prowlarr.dads.tam.land`)
+      traefik.http.routers.prowlarr.service: prowlarr
+      traefik.http.routers.prowlarr.tls.certresolver: letsencrypt
+      traefik.http.routers.qbittorrent.entrypoints: websecure
+      traefik.http.routers.qbittorrent.rule: Host(`qbittorrent.dads.tam.land`)
+      traefik.http.routers.qbittorrent.service: qbittorrent
+      traefik.http.routers.qbittorrent.tls.certresolver: letsencrypt
+      traefik.http.services.prowlarr.loadbalancer.server.port: '9696'
+      traefik.http.services.qbittorrent.loadbalancer.server.port: '8090'
+    logging: &logging
+      driver: syslog
+      options:
+        cache-compress: 'true'
+        cache-disabled: 'false'
+        cache-max-file: '3'
+        cache-max-size: 10m
+        max-buffer-size: 4m
+        mode: non-blocking
+        syslog-address: unixgram:///var/lib/docker-apps/dev/log
+        syslog-format: rfc5424micro
+        tag: apps-{{.Name}}
+    networks:
+    - homelab
+    volumes:
+    - type: bind
+      source: /docker/stacks/downloads/gluetun/auth/config.toml
+      target: /gluetun/auth/config.toml
+      read_only: true
+      bind:
+        create_host_path: false
+    env_file:
+    - ./gluetun.sops.env
+  qbittorrent:
+    image: linuxserver/qbittorrent:5.3.1
+    container_name: qbittorrent
+    restart: unless-stopped
+    environment:
+      PGID: '1002'
+      PUID: '1002'
+      TZ: America/Toronto
+      WEBUI_PORT: '8090'
+    logging: *logging
+    network_mode: service:gluetun
+    volumes:
+    - type: bind
+      source: /docker/stacks/downloads/qbittorrent/config
+      target: /config
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/downloadsinprogress
+      target: /downloads-running
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/e/to-be-entered
+      target: /downloads
+      bind:
+        create_host_path: false
+    depends_on:
+      gluetun:
+        condition: service_started
+        required: true
+  prowlarr:
+    image: linuxserver/prowlarr:3.2.1.5871-ls174
+    container_name: prowlarr
+    restart: unless-stopped
+    environment:
+      PGID: '1002'
+      PUID: '1002'
+      TZ: America/Toronto
+    logging: *logging
+    network_mode: service:gluetun
+    volumes:
+    - type: bind
+      source: /docker/stacks/downloads/prowlarr/config
+      target: /config
+      bind:
+        create_host_path: false
+    depends_on:
+      gluetun:
+        condition: service_started
+        required: true
+  flaresolverr:
+    image: flaresolverr/flaresolverr:v3.5.2
+    container_name: flaresolverr
+    restart: unless-stopped
+    logging: *logging
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_started
+        required: true
+    volumes:
+    - type: bind
+      source: /docker/stacks/downloads/flaresolverr/config
+      target: /config
+      bind:
+        create_host_path: false
+  sonarr:
+    image: linuxserver/sonarr:4.0.20.3014-ls10
+    container_name: sonarr
+    restart: unless-stopped
+    environment:
+      PGID: '1002'
+      PUID: '1002'
+      TZ: America/Toronto
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.sonarr.entrypoints: websecure
+      traefik.http.routers.sonarr.rule: Host(`sonarr.dads.tam.land`)
+      traefik.http.routers.sonarr.tls.certresolver: letsencrypt
+      traefik.http.services.sonarr.loadbalancer.server.port: '8989'
+    logging: *logging
+    networks:
+    - homelab
+    volumes:
+    - type: bind
+      source: /docker/stacks/downloads/sonarr/config
+      target: /config
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/f/Television Series
+      target: /tv
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/e/to-be-entered
+      target: /downloads
+      bind:
+        create_host_path: false
+    - type: volume
+      source: colonial-downloads
+      target: /colonial-downloads
+      read_only: true
+      volume: {}
+  radarr:
+    image: linuxserver/radarr:7.1.2.11103-ls332
+    container_name: radarr
+    restart: unless-stopped
+    environment:
+      PGID: '1002'
+      PUID: '1002'
+      TZ: America/Toronto
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.radarr.entrypoints: websecure
+      traefik.http.routers.radarr.rule: Host(`radarr.dads.tam.land`)
+      traefik.http.routers.radarr.tls.certresolver: letsencrypt
+      traefik.http.services.radarr.loadbalancer.server.port: '7878'
+    logging: *logging
+    networks:
+    - homelab
+    volumes:
+    - type: bind
+      source: /docker/stacks/downloads/radarr/config
+      target: /config
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/f/movies
+      target: /movies
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm/e/to-be-entered
+      target: /downloads
+      bind:
+        create_host_path: false
+    - type: volume
+      source: colonial-downloads
+      target: /colonial-downloads
+      read_only: true
+      volume: {}
+  colonial-copy:
+    # Built on this host from the retained colonial-bs-copy Dockerfile.
+    image: local/colonial-copy:1
+    container_name: colonial-copy
+    restart: unless-stopped
+    cap_drop:
+    - ALL
+    environment:
+      POLL_SECONDS: '60'
+    logging: *logging
+    networks:
+    - default
+    read_only: true
+    security_opt:
+    - no-new-privileges:true
+    user: 1002:1002
+    volumes:
+    - type: volume
+      source: colonial-downloads
+      target: /colonial-downloads
+      read_only: true
+      volume: {}
+    - type: bind
+      source: /icbm/e/to-be-entered
+      target: /downloads
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/downloads/colonial-copy/state
+      target: /state
+      bind:
+        create_host_path: false
+    pull_policy: never
+    env_file:
+    - ./colonial-copy.sops.env
+networks:
+  homelab:
+    external: true
+  default: {}
+volumes:
+  colonial-downloads:
+    external: true

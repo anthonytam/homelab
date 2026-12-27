@@ -1,0 +1,141 @@
+name: monitoring
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.11.0
+    container_name: homepage
+    restart: unless-stopped
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: dash.dads.tam.land
+    labels:
+      traefik.enable: 'true'
+      traefik.http.routers.homepage.entrypoints: websecure
+      traefik.http.routers.homepage.rule: Host(`dash.dads.tam.land`)
+      traefik.http.routers.homepage.tls.certresolver: letsencrypt
+      traefik.http.services.homepage.loadbalancer.server.port: '3000'
+    logging: &logging
+      driver: syslog
+      options:
+        cache-compress: 'true'
+        cache-disabled: 'false'
+        cache-max-file: '3'
+        cache-max-size: 10m
+        max-buffer-size: 4m
+        mode: non-blocking
+        syslog-address: unixgram:///var/lib/docker-apps/dev/log
+        syslog-format: rfc5424micro
+        tag: apps-{{.Name}}
+    networks:
+    - homelab
+    volumes:
+    - type: bind
+      source: /docker/stacks/monitoring/homepage/config
+      target: /app/config
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /var/run/docker.sock
+      target: /var/run/docker.sock
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /icbm
+      target: /icbm
+      read_only: true
+      bind:
+        create_host_path: false
+  glances:
+    image: nicolargo/glances@sha256:920086373fa60cce831c7bc571d3f11328aa8cc7cf1297d92c4455a40a47640d
+    container_name: glances
+    restart: unless-stopped
+    environment:
+      GLANCES_OPT: -w
+    logging: *logging
+    networks:
+    - homelab
+    pid: host
+    volumes:
+    - type: bind
+      source: /
+      target: /host/root
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /etc/os-release
+      target: /etc/os-release
+      read_only: true
+      bind:
+        create_host_path: false
+  alloy:
+    image: grafana/alloy:v1.16.3
+    container_name: alloy-forwarder
+    restart: unless-stopped
+    cap_drop:
+    - ALL
+    command:
+    - run
+    - --server.http.listen-addr=0.0.0.0:12345
+    - --storage.path=/var/lib/alloy
+    - /etc/alloy/config.alloy
+    environment:
+      ALLOY_SITE: bombshelter
+    logging: *logging
+    networks:
+    - default
+    security_opt:
+    - no-new-privileges:true
+    user: 473:473
+    volumes:
+    - type: bind
+      source: /docker/stacks/monitoring/alloy/config.alloy
+      target: /etc/alloy/config.alloy
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/monitoring/alloy/targets.json
+      target: /etc/alloy/snmp/targets.json
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/monitoring/alloy/private
+      target: /etc/alloy/snmp-auth
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/monitoring/alloy/data
+      target: /var/lib/alloy
+      bind:
+        create_host_path: false
+    ports:
+    - mode: ingress
+      target: 3100
+      published: '3100'
+      protocol: tcp
+    - mode: ingress
+      target: 9999
+      published: '9999'
+      protocol: tcp
+    - mode: ingress
+      target: 1514
+      published: '514'
+      protocol: tcp
+    - mode: ingress
+      target: 1514
+      published: '514'
+      protocol: udp
+    - mode: ingress
+      target: 2514
+      published: '1514'
+      protocol: tcp
+    - mode: ingress
+      target: 2514
+      published: '1514'
+      protocol: udp
+networks:
+  homelab:
+    external: true
+  default: {}

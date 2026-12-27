@@ -1,0 +1,95 @@
+name: unifi
+services:
+  unifi-db:
+    image: docker.io/mongo:8.2.6
+    container_name: unifi-db
+    restart: unless-stopped
+    environment:
+      MONGO_AUTHSOURCE: admin
+      MONGO_DBNAME: unifi
+    logging: &logging
+      driver: syslog
+      options:
+        cache-compress: 'true'
+        cache-disabled: 'false'
+        cache-max-file: '3'
+        cache-max-size: 10m
+        max-buffer-size: 4m
+        mode: non-blocking
+        syslog-address: unixgram:///var/lib/docker-apps/dev/log
+        syslog-format: rfc5424micro
+        tag: apps-{{.Name}}
+    networks:
+    - backend
+    volumes:
+    - type: bind
+      source: /docker/stacks/unifi/mongo
+      target: /data/db
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/unifi/init-mongo.sh
+      target: /docker-entrypoint-initdb.d/init-mongo.sh
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: /docker/stacks/unifi/configdb
+      target: /data/configdb
+      bind:
+        create_host_path: false
+    env_file:
+    - ./unifi-db.sops.env
+  unifi:
+    depends_on:
+      - unifi-db
+    image: linuxserver/unifi-network-application:10.1.89
+    container_name: unifi-network-application
+    restart: unless-stopped
+    environment:
+      MONGO_AUTHSOURCE: admin
+      MONGO_DBNAME: unifi
+      MONGO_HOST: unifi-db
+      MONGO_PORT: '27017'
+      PGID: '1002'
+      PUID: '1002'
+      TZ: America/Toronto
+    labels:
+      traefik.docker.network: homelab
+      traefik.enable: 'true'
+      traefik.http.routers.unifi.entrypoints: websecure
+      traefik.http.routers.unifi.rule: Host(`unifi.dads.tam.land`)
+      traefik.http.routers.unifi.tls.certresolver: letsencrypt
+      traefik.http.services.unifi.loadbalancer.server.port: '8443'
+      traefik.http.services.unifi.loadbalancer.server.scheme: https
+      traefik.http.services.unifi.loadbalancer.serverstransport: skip-verify@file
+    logging: *logging
+    networks:
+    - homelab
+    - backend
+    volumes:
+    - type: bind
+      source: /docker/stacks/unifi/config
+      target: /config
+      bind:
+        create_host_path: false
+    ports:
+    - mode: ingress
+      target: 3478
+      published: '3478'
+      protocol: udp
+    - mode: ingress
+      target: 10001
+      published: '10001'
+      protocol: udp
+    - mode: ingress
+      target: 8080
+      published: '8080'
+      protocol: tcp
+    env_file:
+    - ./unifi.sops.env
+networks:
+  homelab:
+    external: true
+  backend:
+    internal: true
