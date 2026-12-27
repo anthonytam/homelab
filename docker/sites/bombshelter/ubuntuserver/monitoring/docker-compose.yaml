@@ -4,9 +4,12 @@ services:
     image: ghcr.io/gethomepage/homepage:v2.11.0
     container_name: homepage
     restart: unless-stopped
+    healthcheck:
+      start_period: 100s
     environment:
       HOMEPAGE_ALLOWED_HOSTS: dash.dads.tam.land
     labels:
+      traefik.docker.network: homelab
       traefik.enable: 'true'
       traefik.http.routers.homepage.entrypoints: websecure
       traefik.http.routers.homepage.rule: Host(`dash.dads.tam.land`)
@@ -26,6 +29,7 @@ services:
         tag: apps-{{.Name}}
     networks:
     - homelab
+    - metrics
     volumes:
     - type: bind
       source: /docker/stacks/monitoring/homepage/config
@@ -48,11 +52,13 @@ services:
     image: nicolargo/glances@sha256:920086373fa60cce831c7bc571d3f11328aa8cc7cf1297d92c4455a40a47640d
     container_name: glances
     restart: unless-stopped
+    healthcheck:
+      start_period: 100s
     environment:
       GLANCES_OPT: -w
     logging: *logging
     networks:
-    - homelab
+    - metrics
     pid: host
     volumes:
     - type: bind
@@ -139,3 +145,5 @@ networks:
   homelab:
     external: true
   default: {}
+  metrics:
+    internal: true
