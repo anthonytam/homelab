@@ -1,3 +1,5 @@
 creation_rules:
   - path_regex: '^sites/oracle/edgin-tam-land/.*\.sops\.(env|yaml|json)$'
     age: age1gh3yzxq7ly72tp6clj0962e884lpyvpms6y7g783zqjphq6gfpfqtc6qmy
+  - path_regex: '^sites/tam-land/dockerhost01/.*\.sops\.(env|yaml|json)$'
+    age: age1637h2rywf284tq7zgavzg8ysmaqatz7272vn42ejw3tn7zf8qf5stn03rw

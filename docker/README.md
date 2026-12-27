@@ -24,6 +24,7 @@ Keep the host tree separate from the Git checkout. A typical host looks like thi
 ├── doco-cd/
 │   ├── docker-compose.yaml
 │   ├── .env
+│   ├── secrets/age.key
 │   └── data/
 └── stacks/
     └── netbootxyz/
@@ -35,6 +36,25 @@ If `/docker` is a separate filesystem, ensure it mounts before Docker starts.
 Use absolute bind mounts for writable files. [Doco-CD replaces its checkout on deployment](https://doco.cd/latest/Getting-Started/).
 Keep backups of application state separately from Git. Use the same paths on each
 host, with unique stack names per host. Leave Docker Engine's own storage alone.
+
+## Host keys
+
+Both hosts use the same bootstrap Compose file. Before first start or upgrading
+an existing bootstrap, put the matching private key at
+`/docker/doco-cd/secrets/age.key` (root-owned, mode 0600). Compare the output of
+`sudo age-keygen -y /docker/doco-cd/secrets/age.key` with the host recipient in
+`docker/.sops.yaml`. Protect backups of the key and agent data.
+
+For a new host, use age 1.3 or later and register only the public recipient.
+
+```sh
+sudo install -d -m 0700 /docker/doco-cd/secrets
+sudo age-keygen -pq -o /docker/doco-cd/secrets/age.key
+sudo age-keygen -y /docker/doco-cd/secrets/age.key
+```
+
+For rotation, generate a separate file first. Retain the old key until existing
+secrets have been migrated and verified. Recreate the agent after key replacement.
 
 ## First install on tam-land / dockerhost01
 
@@ -88,11 +108,8 @@ and the agent's data directory can expose secrets. Protect their backups.
   set -eu
   sudo install -d -m 0700 /docker/doco-cd/secrets /docker/doco-cd/data
   cd /docker/doco-cd
-  test "$(sudo age-keygen -y secrets/age.key)" = "age1gh3yzxq7ly72tp6clj0962e884lpyvpms6y7g783zqjphq6gfpfqtc6qmy"
   base=https://raw.githubusercontent.com/anthonytam/homelab/main/docker
-  for file in docker-compose.yaml docker-compose.sops.yaml; do
-    sudo curl -fsSL "$base/bootstrap/$file" -o "$file"
-  done
+  sudo curl -fsSL "$base/bootstrap/docker-compose.yaml" -o docker-compose.yaml
   sudo curl -fsSL "$base/sites/oracle/edgin-tam-land/bootstrap.env" -o .env
   sudo docker compose config --quiet
   sudo docker compose up -d
@@ -100,8 +117,7 @@ and the agent's data directory can expose secrets. Protect their backups.
 )
 ```
 
-The local `.env` selects the optional SOPS override. Hosts using only the base
-Compose file need no key. This host discovers projects in subdirectories of
+This host discovers projects in subdirectories of
 `docker/sites/oracle/edgin-tam-land/`. Adding a stack's `docker-compose.yaml`
 there enables deployment. Removing the directory does not stop the stack.
 

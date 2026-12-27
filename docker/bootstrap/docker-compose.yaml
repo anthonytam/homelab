@@ -5,10 +5,17 @@ services:
     restart: unless-stopped
     environment:
       DEPLOY_CONFIG_BASE_DIR: docker/sites/${SITE:?Set SITE}/${DOCKER_HOST_NAME:?Set DOCKER_HOST_NAME}
+      SOPS_AGE_KEY_FILE: /run/secrets/sops_age_key
       POLL_CONFIG: |
         - url: https://github.com/anthonytam/homelab.git
           reference: main
           interval: 5m
+    secrets:
+      - sops_age_key
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /docker/doco-cd/data:/data
+
+secrets:
+  sops_age_key:
+    file: ./secrets/age.key
