@@ -122,7 +122,7 @@
   - ESPHome:
       icon: esphome.png
       description: ESP device firmware and status
-      href: https://esphome.tam.land
+      href: https://esphome.local.tam.land
       namespace: smart-home
       app: esphome
       podSelector: app.kubernetes.io/instance=esphome,app.kubernetes.io/controller=app
