@@ -1,0 +1,10 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: affine-mcp-internal
+  namespace: other-webapps
+spec:
+  ipAllowList:
+    sourceRange:
+      - 10.200.0.0/24
+      - 10.200.10.15/32

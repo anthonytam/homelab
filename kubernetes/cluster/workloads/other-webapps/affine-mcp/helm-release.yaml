@@ -1,0 +1,93 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: affine-mcp
+  namespace: other-webapps
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  dependsOn:
+    - name: affine
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+    controllers:
+      app:
+        replicas: 0  # Set to 1 when the encrypted credentials are added.
+        containers:
+          app:
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 10001
+              runAsGroup: 10001
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+              seccompProfile:
+                type: RuntimeDefault
+            image:
+              repository: ghcr.io/dawncr0w/affine-mcp-server
+              tag: "3.22.1"
+            env:
+              HOME: /tmp
+              MCP_TRANSPORT: http
+              PORT: "3000"
+              AFFINE_MCP_HTTP_HOST: "0.0.0.0"
+              AFFINE_MCP_AUTH_MODE: bearer
+              AFFINE_MCP_MODE: extended
+              AFFINE_BASE_URL: https://notes.tam.land
+              AFFINE_TOOL_PROFILE: read_only
+            envFrom:
+              - secret: affine-mcp-configuration
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 3000
+                  initialDelaySeconds: 20
+                  timeoutSeconds: 5
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: 3000
+                  timeoutSeconds: 10
+                  periodSeconds: 30
+    service:
+      app:
+        controller: app
+        type: ClusterIP
+        ports:
+          http:
+            port: 3000
+    ingress:
+      app:
+        className: traefik
+        annotations:
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+          traefik.ingress.kubernetes.io/router.middlewares: other-webapps-affine-mcp-internal@kubernetescrd
+        hosts:
+          - host: notes-mcp.tam.land
+            paths:
+              - path: /mcp
+                pathType: Exact
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - secretName: tamland-tls
+            hosts:
+              - notes-mcp.tam.land
