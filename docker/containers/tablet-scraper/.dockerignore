@@ -1,0 +1,5 @@
+*
+!collect.py
+!Dockerfile
+!remote.proto
+!test_collect.py
