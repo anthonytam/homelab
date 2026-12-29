@@ -4,3 +4,4 @@ resources:
   - affine-mcp-configuration-secret.sops.yaml
   - middleware.yaml
   - helm-release.yaml
+  - tunnel.yaml

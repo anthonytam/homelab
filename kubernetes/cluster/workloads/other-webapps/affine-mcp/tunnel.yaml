@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: affine-mcp-tunnel
+  namespace: other-webapps
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: affine-mcp-tunnel
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: affine-mcp-tunnel
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tunnel-client
+          image: ghcr.io/openai/tunnel-client:v0.0.23@sha256:6142bf2ce43d806076f2feaeb1517c526117febd68a6b458b7b9dc9d3225a1b7
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          envFrom:
+            - secretRef:
+                name: affine-mcp-tunnel
+          env:
+            - name: MCP_SERVER_URL
+              value: http://affine-mcp.other-webapps.svc.cluster.local:3000/mcp
+            - name: MCP_OAUTH_DISCOVERY
+              value: disabled
+            - name: AFFINE_MCP_HTTP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: affine-mcp-configuration
+                  key: AFFINE_MCP_HTTP_TOKEN
+            - name: MCP_EXTRA_HEADERS
+              value: "Authorization: Bearer $(AFFINE_MCP_HTTP_TOKEN)"
+            - name: ADMIN_UI_ENABLED
+              value: "false"
+            - name: HEALTH_LISTEN_ADDR
+              value: ":8080"
+          ports:
+            - name: health
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
