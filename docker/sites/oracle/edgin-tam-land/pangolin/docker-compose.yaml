@@ -65,7 +65,7 @@ services:
       - /docker/stacks/pangolin/config/GeoLite2:/usr/share/GeoIP
 
   headscale:
-    image: docker.io/headscale/headscale:v0.29.8
+    image: docker.io/headscale/headscale:v0.29.9
     restart: unless-stopped
     container_name: headscale
     read_only: true
