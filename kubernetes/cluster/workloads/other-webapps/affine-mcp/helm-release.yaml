@@ -20,7 +20,7 @@ spec:
       automountServiceAccountToken: false
     controllers:
       app:
-        replicas: 0  # Set to 1 when the encrypted credentials are added.
+        replicas: 1
         containers:
           app:
             securityContext:
