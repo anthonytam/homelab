@@ -1,7 +1,7 @@
 name: downloads
 services:
   gluetun:
-    image: qmcgaw/gluetun@sha256:b404f9f1f56d4b53138615cba5b880434e4187f2cb4d1b64276a3e11b08fd12f
+    image: qmcgaw/gluetun@sha256:8ea349fb19289cb48f47b2a29d780117bfeef6f8885e6c9d4115cd36d5353d29
     container_name: gluetun
     restart: unless-stopped
     cap_add:
