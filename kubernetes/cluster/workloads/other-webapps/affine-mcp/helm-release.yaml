@@ -43,7 +43,13 @@ spec:
               AFFINE_MCP_AUTH_MODE: bearer
               AFFINE_MCP_MODE: extended
               AFFINE_BASE_URL: https://notes.tam.land
-              AFFINE_TOOL_PROFILE: essentials
+              # essentials omits workspace discovery. Limit authoring to those 15 tools plus list_workspaces.
+              AFFINE_TOOL_PROFILE: authoring
+              AFFINE_ALLOWED_TOOLS: >-
+                get_capabilities,list_workspaces,list_docs,search_workspace,search_docs,
+                read_doc,get_doc_revision,create_doc_from_markdown,append_markdown,
+                find_blocks,update_blocks,export_doc_markdown,preview_doc_changes,
+                patch_doc_markdown,verify_doc_changes,get_operation_status
             envFrom:
               - secret: affine-mcp-configuration
             probes:

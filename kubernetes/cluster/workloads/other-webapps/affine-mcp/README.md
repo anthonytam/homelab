@@ -8,7 +8,7 @@ One replica serves Streamable HTTP. Traefik accepts HTTPS on the exact path /mcp
 4. Keep AFFINE_EMAIL, AFFINE_PASSWORD, AFFINE_WORKSPACE_ID and AFFINE_MCP_HTTP_TOKEN in the SOPS-encrypted affine-mcp-configuration-secret.sops.yaml. After Flux applies credential changes, restart the deployment so it picks up the new environment.
 5. Verify that an unauthenticated POST to https://notes-mcp.tam.land/mcp returns 401. Supply AFFINE_MCP_HTTP_TOKEN to Codex through your secret manager and run `codex mcp add affine --url https://notes-mcp.tam.land/mcp --bearer-token-env-var AFFINE_MCP_HTTP_TOKEN`. Reconnect and list a few pages to verify workspace access.
 
-The `essentials` profile supports document creation and editing. All clients share one account. The workspace ID sets a default. Account membership determines which workspaces clients can access.
+The `authoring` profile is restricted by `AFFINE_ALLOWED_TOOLS` to the 15 tools in `essentials` plus `list_workspaces`. For a named workspace, resolve its ID with `list_workspaces` and pass `workspaceId` through search, preview and edit calls. All clients share one account. The workspace ID sets a default. Account membership determines which workspaces clients can access.
 
 ## ChatGPT private access
 
