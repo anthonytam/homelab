@@ -43,7 +43,7 @@ spec:
               AFFINE_MCP_AUTH_MODE: bearer
               AFFINE_MCP_MODE: extended
               AFFINE_BASE_URL: https://notes.tam.land
-              AFFINE_TOOL_PROFILE: read_only
+              AFFINE_TOOL_PROFILE: essentials
             envFrom:
               - secret: affine-mcp-configuration
             probes:

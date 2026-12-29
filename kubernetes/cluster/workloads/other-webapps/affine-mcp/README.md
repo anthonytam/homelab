@@ -8,7 +8,7 @@ One replica serves Streamable HTTP. Traefik accepts HTTPS on the exact path /mcp
 4. Keep AFFINE_EMAIL, AFFINE_PASSWORD, AFFINE_WORKSPACE_ID and AFFINE_MCP_HTTP_TOKEN in the SOPS-encrypted affine-mcp-configuration-secret.sops.yaml. After Flux applies credential changes, restart the deployment so it picks up the new environment.
 5. Verify that an unauthenticated POST to https://notes-mcp.tam.land/mcp returns 401. Supply AFFINE_MCP_HTTP_TOKEN to Codex through your secret manager and run `codex mcp add affine --url https://notes-mcp.tam.land/mcp --bearer-token-env-var AFFINE_MCP_HTTP_TOKEN`. Reconnect and list a few pages to verify workspace access.
 
-All clients share one account. The workspace ID sets a default. Account membership determines which workspaces clients can access.
+The `essentials` profile supports document creation and editing. All clients share one account. The workspace ID sets a default. Account membership determines which workspaces clients can access.
 
 ## ChatGPT private access
 
@@ -16,6 +16,6 @@ The dedicated OpenAI tunnel client connects outbound to OpenAI and forwards MCP 
 
 Use a dedicated [OpenAI tunnel](https://platform.openai.com/settings/organization/tunnels) associated only with the intended workspace. Keep the runtime key scoped to Tunnels Read and Use. Store CONTROL_PLANE_TUNNEL_ID and CONTROL_PLANE_API_KEY in a separate SOPS-encrypted Secret named affine-mcp-tunnel. Include tunnel-secret.sops.yaml in kustomization.yaml before setting the tunnel deployment to one replica.
 
-After rollout, check that the client reports MCP initialization and successful control-plane polling. In ChatGPT web, add a custom MCP server using the tunnel and select no additional authentication. The client supplies the bearer header. Everyone granted access to this connection shares the service account's read access to all its workspaces. Keep the plugin private unless that access is intended.
+After rollout, check that the client reports MCP initialization and successful control-plane polling. In ChatGPT web, add a custom MCP server using the tunnel and select no additional authentication. The client supplies the bearer header. Everyone granted access to this connection shares the service account's permissions across its workspaces. Keep the plugin private unless that access is intended.
 
 Restart affine-mcp-tunnel after rotating either secret. When rotating the MCP bearer token also restart affine-mcp. See the [OpenAI tunnel guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels).
