@@ -22,12 +22,6 @@ spec:
         pod:
           labels:
             tam.land/esphome-storage: proxmox
-        initContainers:
-          wait-for-config:
-            image:
-              repository: busybox
-              tag: "1.37.0"
-            command: [sh, -ec, "until test -d /volume/config; do sleep 2; done"]
         containers:
           app:
             image:
@@ -64,9 +58,6 @@ spec:
         existingClaim: esphome-config
         advancedMounts:
           app:
-            wait-for-config:
-              - path: /volume
-                readOnly: true
             app:
               - path: /config
                 subPath: config
