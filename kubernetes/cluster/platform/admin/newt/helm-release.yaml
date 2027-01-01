@@ -22,6 +22,6 @@ spec:
           app:
             image:
               repository: fosrl/newt
-              tag: 1.22.2
+              tag: 1.23.0
             envFrom:
               - secret: newt-configuration
