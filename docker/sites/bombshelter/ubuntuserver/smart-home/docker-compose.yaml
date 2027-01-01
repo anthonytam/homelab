@@ -62,7 +62,7 @@ services:
       bind:
         create_host_path: false
   go2rtc-wyze:
-    image: alexxit/go2rtc:1.9.14
+    image: alexxit/go2rtc:1.11.0
     container_name: go2rtc-wyze
     restart: unless-stopped
     logging: *logging
