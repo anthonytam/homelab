@@ -61,6 +61,33 @@ services:
       read_only: true
       bind:
         create_host_path: false
+  go2rtc-wyze:
+    image: alexxit/go2rtc:1.9.14
+    container_name: go2rtc-wyze
+    restart: unless-stopped
+    logging: *logging
+    # Wyze discovery requires host networking. Limit RTSP to the homelab gateway.
+    network_mode: host
+    env_file:
+    - ./go2rtc-wyze.sops.env
+    command:
+    - /bin/sh
+    - -ec
+    - |
+      umask 077
+      cat > /dev/shm/go2rtc.yaml <<EOF
+      api:
+        listen: ""
+      webrtc:
+        listen: ""
+      rtsp:
+        listen: "172.22.0.1:31544"
+        username: frigate
+        password: "$${RELAY_PASSWORD}"
+      streams:
+        nonna_doorbell: "$${WYZE_URL}"
+      EOF
+      exec go2rtc -config /dev/shm/go2rtc.yaml
   frigate:
     image: ghcr.io/blakeblackshear/frigate:0.18.4-tensorrt
     container_name: frigate
