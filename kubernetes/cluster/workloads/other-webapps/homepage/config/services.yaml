@@ -48,7 +48,7 @@
   - Dispatcharr:
       icon: mdi-television-classic
       description: IPTV streams and channels
-      href: https://dispacharr.tam.land
+      href: https://dispatcharr.tam.land
       namespace: media
       app: dispacharr
       podSelector: app.kubernetes.io/instance=dispacharr,app.kubernetes.io/controller=app

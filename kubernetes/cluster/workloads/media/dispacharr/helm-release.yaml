@@ -60,6 +60,13 @@ spec:
       app:
         enabled: true
         hosts:
+          - host: dispatcharr.tam.land
+            paths:
+              - path: /
+                pathType: Prefix
+                service:
+                  identifier: app
+          # Keep existing playlist URLs working during the DNS migration.
           - host: dispacharr.tam.land
             paths:
               - path: /
@@ -69,6 +76,7 @@ spec:
         tls:
           - secretName: tamland-tls
             hosts:
+              - dispatcharr.tam.land
               - dispacharr.tam.land
     persistence:
       config:
