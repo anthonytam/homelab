@@ -1,7 +1,7 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: dispacharr
+  name: dispatcharr
   namespace: media
 spec:
   interval: 1h
@@ -17,6 +17,7 @@ spec:
   values:
     controllers:
       app:
+        strategy: Recreate
         initContainers:
           gluetun:
             image:
@@ -28,7 +29,7 @@ spec:
                 add: [ "NET_ADMIN" ] 
             envFrom:
               - secret: gluetun-wg
-              - secret: dispacharr-gluetun
+              - secret: dispatcharr-gluetun
           dnsdist:
             image:
               repository: docker.io/powerdns/dnsdist-19
@@ -60,7 +61,7 @@ spec:
       app:
         enabled: true
         hosts:
-          - host: dispacharr.tam.land
+          - host: dispatcharr.tam.land
             paths:
               - path: /
                 pathType: Prefix
@@ -69,17 +70,34 @@ spec:
         tls:
           - secretName: tamland-tls
             hosts:
-              - dispacharr.tam.land
+              - dispatcharr.tam.land
     persistence:
       config:
         enabled: true
-        type: nfs
-        server: nfs.local.tam.land
-        path: /nfs-share/media/dispacharr/config
+        type: persistentVolumeClaim
+        existingClaim: dispatcharr-data
         advancedMounts:
           app:
             app:
               - path: /data
+      backups:
+        enabled: true
+        type: nfs
+        server: truenas.local.tam.land
+        path: /mnt/main-bay/media/dispatcharr/backups
+        advancedMounts:
+          app:
+            app:
+              - path: /data/backups
+      recordings:
+        enabled: true
+        type: nfs
+        server: truenas.local.tam.land
+        path: /mnt/main-bay/media/dispatcharr/recordings
+        advancedMounts:
+          app:
+            app:
+              - path: /data/recordings
       tmpfs:
         type: emptyDir
         advancedMounts:

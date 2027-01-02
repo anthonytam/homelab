@@ -4,7 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - calibre-web-automated
-  - dispacharr
+  - dispatcharr
   - flaresolverr
   - jellyfin
   - plex
