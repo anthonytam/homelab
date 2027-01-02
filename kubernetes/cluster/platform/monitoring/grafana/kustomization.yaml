@@ -5,6 +5,7 @@ resources:
   - helm-release.yaml
 configMapGenerator:
   - name: grafana-dispatcharr
+    namespace: monitoring
     files:
       - dispatcharr.json
       - provider.yaml
