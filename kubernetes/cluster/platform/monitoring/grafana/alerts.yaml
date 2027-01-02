@@ -1,0 +1,474 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: Dispatcharr health
+  folder: Dispatcharr
+  interval: 1m
+  rules:
+  - uid: dispatcharr-missing
+    title: Dispatcharr telemetry missing for five minutes
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: bea3lbt2p5p8gf
+      model:
+        refId: A
+        datasource: &id001
+          type: prometheus
+          uid: bea3lbt2p5p8gf
+        expr: absent_over_time(dispatcharr_instance_info{job="dispatcharr"}[5m]) or
+          vector(0)
+        instant: true
+        range: false
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+    noDataState: OK
+    execErrState: Error
+    labels:
+      service: dispatcharr
+      severity: critical
+    annotations:
+      summary: Dispatcharr telemetry missing for five minutes
+    for: 0s
+  - uid: dispatcharr-empty
+    title: Dispatcharr provider has no streams
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: bea3lbt2p5p8gf
+      model:
+        refId: A
+        datasource: *id001
+        expr: max by (dispatcharr_m3u_account_name) (dispatcharr_m3u_account_streams{job="dispatcharr"})
+        instant: true
+        range: false
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          evaluator:
+            type: lt
+            params:
+            - 1
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+    noDataState: OK
+    execErrState: Error
+    labels:
+      service: dispatcharr
+      severity: critical
+    annotations:
+      summary: Dispatcharr provider has no streams
+    for: 2m
+  - uid: dispatcharr-drop
+    title: Dispatcharr stream count dropped over 30%
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: bea3lbt2p5p8gf
+      model:
+        refId: A
+        datasource: *id001
+        expr: (max by (dispatcharr_m3u_account_name) (dispatcharr_m3u_account_streams{job="dispatcharr"}))
+          / clamp_min(max_over_time((max by (dispatcharr_m3u_account_name) (dispatcharr_m3u_account_streams{job="dispatcharr"}))[24h:5m]),
+          1)
+        instant: true
+        range: false
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          evaluator:
+            type: lt
+            params:
+            - 0.7
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+    noDataState: OK
+    execErrState: Error
+    labels:
+      service: dispatcharr
+      severity: warning
+    annotations:
+      summary: Dispatcharr stream count dropped over 30%
+    for: 5m
+  - uid: dispatcharr-expiry
+    title: Dispatcharr subscription expires in 7 to 14 days
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: bea3lbt2p5p8gf
+      model:
+        refId: A
+        datasource: *id001
+        expr: (min by (dispatcharr_m3u_account_name) (dispatcharr_m3u_profile_expiry_days{job="dispatcharr"}))
+          >= 7
+        instant: true
+        range: false
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          evaluator:
+            type: lt
+            params:
+            - 14
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+    noDataState: OK
+    execErrState: Error
+    labels:
+      service: dispatcharr
+      severity: warning
+    annotations:
+      summary: Dispatcharr subscription expires in 7 to 14 days
+    for: 5m
+  - uid: dispatcharr-expiry-week
+    title: Dispatcharr subscription expires in 3 to 7 days
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: bea3lbt2p5p8gf
+      model:
+        refId: A
+        datasource: *id001
+        expr: (min by (dispatcharr_m3u_account_name) (dispatcharr_m3u_profile_expiry_days{job="dispatcharr"}))
+          >= 3
+        instant: true
+        range: false
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          evaluator:
+            type: lt
+            params:
+            - 7
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+    noDataState: OK
+    execErrState: Error
+    labels:
+      service: dispatcharr
+      severity: warning
+    annotations:
+      summary: Dispatcharr subscription expires in 3 to 7 days
+    for: 5m
+  - uid: dispatcharr-expiry-urgent
+    title: Dispatcharr subscription expires within 3 days
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: bea3lbt2p5p8gf
+      model:
+        refId: A
+        datasource: *id001
+        expr: min by (dispatcharr_m3u_account_name) (dispatcharr_m3u_profile_expiry_days{job="dispatcharr"})
+        instant: true
+        range: false
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          evaluator:
+            type: lt
+            params:
+            - 3
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+    noDataState: OK
+    execErrState: Error
+    labels:
+      service: dispatcharr
+      severity: critical
+    annotations:
+      summary: Dispatcharr subscription expires within 3 days
+    for: 5m
+  - uid: dispatcharr-channels
+    title: Dispatcharr TV channels have no sources
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: bea3lbt2p5p8gf
+      model:
+        refId: A
+        datasource: *id001
+        expr: count(dispatcharr_channel_sources{job="dispatcharr",dispatcharr_channel_group="TV"}
+          == 0) or vector(0)
+        instant: true
+        range: false
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+    noDataState: OK
+    execErrState: Error
+    labels:
+      service: dispatcharr
+      severity: warning
+    annotations:
+      summary: Dispatcharr TV channels have no sources
+    for: 5m
+  - uid: dispatcharr-provider-error
+    title: Dispatcharr provider refresh error persists
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: bea3lbt2p5p8gf
+      model:
+        refId: A
+        datasource: *id001
+        expr: max by (dispatcharr_m3u_account_name) (dispatcharr_m3u_account_status{job="dispatcharr",dispatcharr_m3u_account_status="error"})
+        instant: true
+        range: false
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+    noDataState: OK
+    execErrState: Error
+    labels:
+      service: dispatcharr
+      severity: warning
+    annotations:
+      summary: Dispatcharr provider refresh error persists
+    for: 15m
+  - uid: dispatcharr-guide-error
+    title: Dispatcharr guide refresh error persists
+    condition: B
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: bea3lbt2p5p8gf
+      model:
+        refId: A
+        datasource: *id001
+        expr: max by (dispatcharr_epg_source_name) (dispatcharr_epg_source_status{job="dispatcharr",dispatcharr_epg_source_status="error"})
+        instant: true
+        range: false
+        intervalMs: 60000
+        maxDataPoints: 43200
+    - refId: B
+      relativeTimeRange:
+        from: 0
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        datasource:
+          type: __expr__
+          uid: __expr__
+        conditions:
+        - type: query
+          evaluator:
+            type: gt
+            params:
+            - 0
+          operator:
+            type: and
+          query:
+            params:
+            - B
+          reducer:
+            type: last
+            params: []
+    noDataState: OK
+    execErrState: Error
+    labels:
+      service: dispatcharr
+      severity: warning
+    annotations:
+      summary: Dispatcharr guide refresh error persists
+    for: 15m

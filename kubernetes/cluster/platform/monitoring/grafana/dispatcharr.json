@@ -1,0 +1,605 @@
+{
+  "uid": "dispatcharr-overview",
+  "title": "Dispatcharr Overview",
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "time": {
+    "from": "now-12h",
+    "to": "now"
+  },
+  "tags": [
+    "media",
+    "dispatcharr"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Active streams",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 6,
+        "h": 4,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(dispatcharr_stream_active{job=\"dispatcharr\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "title": "TV channels without sources",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 6,
+        "h": 4,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(dispatcharr_channel_sources{job=\"dispatcharr\",dispatcharr_channel_group=\"TV\"} == 0) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 3,
+      "title": "EPG sources in error",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 6,
+        "h": 4,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(dispatcharr_epg_source_status{job=\"dispatcharr\",dispatcharr_epg_source_status=\"error\"} == 1) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Next expiry",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 6,
+        "h": 4,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "floor(min(min by (dispatcharr_m3u_account_name) (dispatcharr_m3u_profile_expiry_days{job=\"dispatcharr\"})))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Imported streams",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (dispatcharr_m3u_account_name) (dispatcharr_m3u_account_streams{job=\"dispatcharr\"})",
+          "legendFormat": "{{dispatcharr_m3u_account_name}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Connection usage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (dispatcharr_m3u_account_name) (dispatcharr_m3u_profile_connections_utilization_ratio{job=\"dispatcharr\"})",
+          "legendFormat": "{{dispatcharr_m3u_account_name}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Subscription time remaining",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min by (dispatcharr_m3u_account_name) (dispatcharr_m3u_profile_expiry_days{job=\"dispatcharr\"})",
+          "legendFormat": "{{dispatcharr_m3u_account_name}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Provider refresh status",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dispatcharr_m3u_account_status{job=\"dispatcharr\"}",
+          "legendFormat": "{{dispatcharr_m3u_account_name}} \u00b7 {{dispatcharr_m3u_account_status}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "Active playback by type",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (dispatcharr_stream_type) (dispatcharr_stream_active{job=\"dispatcharr\"})",
+          "legendFormat": "{{dispatcharr_stream_type}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "Fallback position \u00b7 0 is primary",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dispatcharr_stream_failover_index{job=\"dispatcharr\"}",
+          "legendFormat": "{{dispatcharr_channel_name}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "title": "Guide sources by status",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 28
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "dispatcharr_epg_source_count{job=\"dispatcharr\"}",
+          "legendFormat": "{{dispatcharr_epg_source_status}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "title": "Queued tasks",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 28
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(dispatcharr_celery_queue_depth{job=\"dispatcharr\"})",
+          "legendFormat": "Celery",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "title": "Pod memory",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 36
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (container) (container_memory_working_set_bytes{namespace=\"media\",pod=~\"dispatcharr-.*\",container!=\"\",container!=\"POD\"})",
+          "legendFormat": "{{container}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "title": "Pod CPU",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 36
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (container) (rate(container_cpu_usage_seconds_total{namespace=\"media\",pod=~\"dispatcharr-.*\",container!=\"\",container!=\"POD\"}[5m]))",
+          "legendFormat": "{{container}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cores",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "title": "Current bitrate",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 44
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"dispatcharr_stream_bitrate.*\",job=\"dispatcharr\",dispatcharr_stream_bitrate_kind=\"current\"}",
+          "legendFormat": "{{dispatcharr_channel_name}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "title": "Streams by resolution",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "bea3lbt2p5p8gf"
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 44
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (dispatcharr_stream_resolution) (dispatcharr_stream_metadata_info{job=\"dispatcharr\"})",
+          "legendFormat": "{{dispatcharr_stream_resolution}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 17,
+      "type": "logs",
+      "title": "Dispatcharr events",
+      "datasource": {
+        "type": "loki",
+        "uid": "cf0us1dysm3nkd"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{job=\"dispatcharr\"}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 24,
+        "h": 9
+      }
+    }
+  ]
+}

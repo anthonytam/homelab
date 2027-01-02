@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: Dispatcharr
+    orgId: 1
+    folder: Dispatcharr
+    type: file
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/dispatcharr
