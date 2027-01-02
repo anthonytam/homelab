@@ -3,7 +3,7 @@
 `alloy-local` receives logs and metrics from appliances and Linux/Windows agents
 at **The Bridge**, the home-office site. It forwards logs to Loki and metrics to
 Prometheus. Every pipeline sets `site="thebridge"`, replacing any client-supplied
-`site` label. It does not collect host data itself or forward traces.
+`site` label. It forwards OTLP traces to Tempo and does not collect host data itself.
 
 The dedicated MetalLB Service uses **10.200.12.12**, the next unallocated address
 after `.11`, checked against repository assignments and live Services when added.
@@ -17,8 +17,9 @@ The existing Kubernetes events and pod-log collectors remain separate.
 | Modern syslog | `10.200.12.12:1514` TCP or UDP | RFC5424 |
 | Agent logs | `http://10.200.12.12:3100/loki/api/v1/push` | Loki push API |
 | Agent metrics | `http://10.200.12.12:9999/api/v1/metrics/write` | Prometheus remote write v1 |
-| OTLP logs/metrics | `10.200.12.12:4317` | OTLP gRPC without TLS |
+| OTLP logs/metrics/traces | `10.200.12.12:4317` | OTLP gRPC without TLS |
 | OTLP logs | `http://10.200.12.12:4318/v1/logs` | OTLP HTTP |
+| OTLP traces | `http://10.200.12.12:4318/v1/traces` | OTLP HTTP |
 | OTLP metrics | `http://10.200.12.12:4318/v1/metrics` | OTLP HTTP |
 
 Choose the syslog port to match the sender's format. Prefer TCP when supported.

@@ -19,6 +19,7 @@ spec:
       app:
         pod:
           annotations:
+            monitoring.tam.land/dispatcharr-revision: "1"
             prometheus.io/scrape: "true"
             prometheus.io/port: "3000"
             prometheus.io/path: "/metrics"
@@ -71,3 +72,18 @@ spec:
           app:
             app:
               - path: /var/lib/grafana
+      dispatcharr:
+        enabled: true
+        type: configMap
+        name: grafana-dispatcharr
+        advancedMounts:
+          app:
+            app:
+              - path: /etc/grafana/provisioning/dashboards/dispatcharr.yaml
+                subPath: provider.yaml
+                readOnly: true
+              - path: /etc/grafana/provisioning/alerting/dispatcharr.yaml
+                subPath: alerts.yaml
+                readOnly: true
+              - path: /etc/grafana/dispatcharr
+                readOnly: true

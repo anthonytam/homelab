@@ -227,7 +227,16 @@ data:
       }
     }
 
-    // OpenTelemetry agents can send logs and metrics; traces are not forwarded.
+    // Send local OTLP traces to the in-cluster Tempo receiver.
+    otelcol.exporter.otlp "tempo" {
+      client {
+        endpoint = "tempo.monitoring.svc.cluster.local:4317"
+        tls {
+          insecure = true
+        }
+      }
+    }
+
     otelcol.receiver.otlp "agents" {
       grpc {
         endpoint = "0.0.0.0:4317"
@@ -238,6 +247,7 @@ data:
       output {
         logs    = [otelcol.processor.batch.agents.input]
         metrics = [otelcol.processor.batch.agents.input]
+        traces  = [otelcol.processor.batch.agents.input]
       }
     }
 
@@ -245,6 +255,7 @@ data:
       output {
         logs    = [otelcol.exporter.loki.agents.input]
         metrics = [otelcol.exporter.prometheus.agents.input]
+        traces  = [otelcol.exporter.otlp.tempo.input]
       }
     }
 
