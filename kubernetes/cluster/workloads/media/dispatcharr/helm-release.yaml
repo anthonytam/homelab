@@ -17,6 +17,7 @@ spec:
   values:
     controllers:
       app:
+        strategy: Recreate
         initContainers:
           gluetun:
             image:
@@ -73,13 +74,30 @@ spec:
     persistence:
       config:
         enabled: true
-        type: nfs
-        server: nfs.local.tam.land
-        path: /nfs-share/media/dispatcharr/config
+        type: persistentVolumeClaim
+        existingClaim: dispatcharr-data
         advancedMounts:
           app:
             app:
               - path: /data
+      backups:
+        enabled: true
+        type: nfs
+        server: truenas.local.tam.land
+        path: /mnt/main-bay/media/dispatcharr/backups
+        advancedMounts:
+          app:
+            app:
+              - path: /data/backups
+      recordings:
+        enabled: true
+        type: nfs
+        server: truenas.local.tam.land
+        path: /mnt/main-bay/media/dispatcharr/recordings
+        advancedMounts:
+          app:
+            app:
+              - path: /data/recordings
       tmpfs:
         type: emptyDir
         advancedMounts:
